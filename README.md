@@ -136,6 +136,7 @@ AI-MaizeApp/
 └── README.md
 ```
 
+<<<<<<< HEAD
 ---
 
 ## Configuration notes
@@ -151,3 +152,6 @@ For more backend details, see [`backend/README.md`](backend/README.md).
 ## License
 
 Final-year / research project — AI-powered precision agriculture for maize farmers.
+=======
+
+>>>>>>> 844bd47f6b428e1bbbfc5e554b560e58df064f08

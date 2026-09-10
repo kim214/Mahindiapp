@@ -1,0 +1,17 @@
+# systemd unit for GCP VM — copy to /etc/systemd/system/maize-api.service
+[Unit]
+Description=Maize Health FastAPI (Android + integrations)
+After=network.target ollama.service maize-web.service
+Wants=ollama.service
+
+[Service]
+Type=simple
+User=lotobokiprop
+WorkingDirectory=/home/lotobokiprop
+Environment=PATH=/home/lotobokiprop/venv/bin:/usr/bin
+ExecStart=/home/lotobokiprop/venv/bin/uvicorn api.main:app --host 127.0.0.1 --port 8000
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

@@ -1,5 +1,6 @@
 package com.maizehealth.assistant.data.repository
 
+import com.maizehealth.assistant.BuildConfig
 import com.maizehealth.assistant.data.remote.MaizeApiService
 import com.maizehealth.assistant.domain.model.ChatMessage
 import com.maizehealth.assistant.domain.model.FarmField
@@ -58,15 +59,21 @@ class MaizeRepository @Inject constructor(
             if (e.code() == 422) {
                 throw ScanRejectedException(parseScanRejectionMessage(e))
             }
-            val fallback = mockScanResult()
-            lastScanResult = fallback
-            fallback
+            if (BuildConfig.DEBUG) {
+                val fallback = mockScanResult()
+                lastScanResult = fallback
+                return fallback
+            }
+            throw ScanRejectedException("Scan service unavailable. Check your internet connection and try again.")
         } catch (e: ScanRejectedException) {
             throw e
         } catch (_: Exception) {
-            val fallback = mockScanResult()
-            lastScanResult = fallback
-            fallback
+            if (BuildConfig.DEBUG) {
+                val fallback = mockScanResult()
+                lastScanResult = fallback
+                return fallback
+            }
+            throw ScanRejectedException("Scan service unavailable. Check your internet connection and try again.")
         }
     }
 
@@ -107,13 +114,22 @@ class MaizeRepository @Inject constructor(
                 isFromUser = false,
                 timestamp = "Now"
             )
-        }.getOrElse {
-            ChatMessage(
-                id = System.currentTimeMillis().toString(),
-                content = mockAiResponse(message),
-                isFromUser = false,
-                timestamp = "Now"
-            )
+        }.getOrElse { error ->
+            if (BuildConfig.DEBUG) {
+                ChatMessage(
+                    id = System.currentTimeMillis().toString(),
+                    content = mockAiResponse(message),
+                    isFromUser = false,
+                    timestamp = "Now"
+                )
+            } else {
+                ChatMessage(
+                    id = System.currentTimeMillis().toString(),
+                    content = "Unable to reach the assistant right now. Please check your connection and try again.",
+                    isFromUser = false,
+                    timestamp = "Now"
+                )
+            }
         }
 
     private fun mockUser(name: String = "Nathan", email: String = "nathan@farm.co.ke") = User(

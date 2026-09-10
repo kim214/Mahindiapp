@@ -1,5 +1,6 @@
 package com.maizehealth.assistant.di
 
+import com.maizehealth.assistant.BuildConfig
 import com.maizehealth.assistant.data.remote.MaizeApiService
 import dagger.Module
 import dagger.Provides
@@ -16,16 +17,16 @@ import javax.inject.Singleton
 @InstallIn(SingletonComponent::class)
 object NetworkModule {
 
-    // Dev backend — use 10.0.2.2 for Android emulator (maps to host localhost).
-    // For a physical device, replace with your PC's LAN IP, e.g. http://192.168.1.10:8000/
-    private const val BASE_URL = "http://10.0.2.2:8000/"
-
     @Provides
     @Singleton
     fun provideOkHttpClient(): OkHttpClient =
         OkHttpClient.Builder()
             .addInterceptor(HttpLoggingInterceptor().apply {
-                level = HttpLoggingInterceptor.Level.BODY
+                level = if (BuildConfig.DEBUG) {
+                    HttpLoggingInterceptor.Level.BODY
+                } else {
+                    HttpLoggingInterceptor.Level.BASIC
+                }
             })
             .connectTimeout(45, TimeUnit.SECONDS)
             .readTimeout(120, TimeUnit.SECONDS)
@@ -35,7 +36,7 @@ object NetworkModule {
     @Singleton
     fun provideRetrofit(client: OkHttpClient): Retrofit =
         Retrofit.Builder()
-            .baseUrl(BASE_URL)
+            .baseUrl(BuildConfig.API_BASE_URL)
             .client(client)
             .addConverterFactory(GsonConverterFactory.create())
             .build()
