@@ -1,133 +1,153 @@
-# Maize Health — AI-Powered Maize Health Assistant
+# MahindAI — Maize Health Assistant
 
-An intelligent Android application that helps maize farmers identify diseases, pests, and crop health issues using computer vision and AI — designed like a commercial product, not just a demo.
+MahindAI helps maize farmers **identify crop problems**, **understand symptoms**, and **get practical farming advice** — through a mobile app and a web app.
 
-## Live demo
+Built for East African farming contexts with support for **English** and **Swahili**.
 
-**Web app (Gradio):** [https://mahindiapp.duckdns.org](https://mahindiapp.duckdns.org)
+---
 
-- AI chat in **English** and **Swahili**
-- Leaf **scan** with CNN disease detection
-- Hosted on **Google Cloud** with **Ollama** (no local PC required)
+## Live app
 
-## Features
+Try the web version here: **[https://mahindiapp.duckdns.org](https://mahindiapp.duckdns.org)**
 
-### 9 Application Modules (from product spec)
+- Upload a maize leaf photo for a health diagnosis  
+- Chat with an AI farming assistant  
+- Browse disease information, seasonal tips, and comparison tools  
 
-| Module | Screens |
-|--------|---------|
-| **Authentication** | Splash, Welcome, Login, Register, Forgot Password, Email Verification, Profile Setup |
-| **Home Dashboard** | Farm status, weather, quick actions, recent scans |
-| **Camera / Scan** | Google Lens-style overlay, multi-step AI analysis animation |
-| **Scan Results** | Confidence, severity, tabs (Overview, Symptoms, Causes, Treatment, Prevention, AI Advice) |
-| **AI Assistant** | ChatGPT-style agronomist chat with image upload support |
-| **Scan History** | Timeline of past diagnoses |
-| **Farm Management** | Multiple fields with GPS, variety, growth stage |
-| **Insights** | Disease/pest/health trend charts, yield estimates, monthly reports |
-| **Profile** | User info, settings, logout |
+---
 
-## Design
+## What this project includes
 
-- **Theme:** Green · White · Dark Green with Maize Gold accents
-- **Style:** Material Design 3, inspired by Google Lens + Plantix
-- **Architecture:** Clean Architecture — UI → ViewModel → Repository → API
+| Part | Description |
+|------|-------------|
+| **Android app** | Mobile UI for scan, chat, farm records, history, and insights |
+| **Web app** | Browser-based diagnosis and assistant (`backend/app/`) |
+| **Backend API** | REST API for the Android app (`backend/api/`) |
+| **AI engine** | Image analysis, chat, and disease knowledge base (`backend/src/`) |
 
-## Tech Stack
+### Main features
 
-- **Kotlin** + **Jetpack Compose** + **Material 3**
-- **Hilt** (dependency injection)
-- **Retrofit** (API-ready networking)
-- **Navigation Compose**
-- **Coil** (image loading — ready for camera integration)
-- **DataStore** (preferences — ready for auth tokens)
+- **Leaf scan** — upload or capture a photo and receive a diagnosis with confidence, severity, and treatment guidance  
+- **AI chat** — ask questions about maize diseases, pests, symptoms, and farm management  
+- **Disease library** — encyclopedia with symptoms, causes, treatment, and prevention  
+- **Seasonal calendar & weather tips** — planting and management guidance by season  
+- **Bilingual UI** — switch between English and Swahili  
 
-## Getting Started
+### Android app modules
 
-1. Open the project in **Android Studio Hedgehog** or newer
-2. Sync Gradle
-3. Run on an emulator or physical device (API 26+)
+Authentication, home dashboard, camera scan, scan results, AI assistant, scan history, farm management, insights, and user profile.
+
+---
+
+## Requirements
+
+- **Android:** Android Studio (Hedgehog or newer), JDK 17, Android SDK API 26+  
+- **Backend:** Python 3.10+, pip  
+- **Optional:** A trained model file in `backend/results/` (the app can run in demo mode without one)
+
+---
+
+## Setup — Web app (local)
+
+1. **Clone the repository**
 
 ```bash
-# From project root (after Gradle sync)
-./gradlew assembleDebug
+git clone https://github.com/kim214/Mahindiapp.git
+cd Mahindiapp/backend
 ```
 
-## Backend & AI (Python)
+2. **Create a virtual environment and install dependencies**
 
-The `backend/` folder contains the full AI stack:
+```bash
+python -m venv venv
 
-- **Gradio web app** — diagnosis, encyclopedia, seasonal calendar, weather tips
-- **FastAPI REST API** — powers the Android app
-- **EfficientNet-B0** classifier with demo mode (no weights required)
+# Windows
+venv\Scripts\activate
 
-### Setup & Run
+# macOS / Linux
+source venv/bin/activate
+
+pip install -r requirements.txt
+```
+
+3. **Configure environment variables**
+
+```bash
+copy .env.example .env    # Windows
+# cp .env.example .env    # macOS / Linux
+```
+
+Edit `.env` and fill in your settings. **Do not commit `.env`** — it may contain private keys.
+
+4. **Run the web app**
+
+```bash
+python app/app.py
+```
+
+Open **http://localhost:7860** in your browser.
+
+---
+
+## Setup — Backend API (for Android)
+
+With the virtual environment active:
 
 ```bash
 cd backend
-python -m venv venv
-venv\Scripts\activate          # Windows
-pip install -r requirements.txt
-
-# Gradio UI (browser)
-python app/app.py              # → http://localhost:7860
-
-# FastAPI for Android
 uvicorn api.main:app --reload --host 0.0.0.0 --port 8000
 ```
 
-See [`backend/README.md`](backend/README.md) for training instructions and full API docs.
+API documentation: **http://localhost:8000/docs**
 
-### Android ↔ Backend
+---
 
-`NetworkModule.kt` points to `http://10.0.2.2:8000/` (emulator → host localhost). Start FastAPI before launching the app. The repository falls back to mock data if the backend is unreachable.
+## Setup — Android app
 
-## Backend Integration
+1. Open the project folder in **Android Studio**  
+2. Let Gradle sync finish  
+3. Start the backend API (see above)  
+4. Run on an emulator or a physical device (API 26+)
 
-The frontend is API-ready and connected to the Python backend:
+**Emulator:** the app is preconfigured to reach the backend at `http://10.0.2.2:8000/`.
 
-| Method | Endpoint | Purpose |
-|--------|----------|---------|
-| POST | `/auth/login` | User login |
-| POST | `/auth/register` | Registration |
-| GET | `/user/profile` | Load profile |
-| POST | `/scan/image` | Upload image for AI analysis |
-| GET | `/scan/history` | Previous scans |
-| GET/POST | `/fields` | Farm field management |
-| GET | `/reports` | Analytics & insights |
-| POST | `/chat` | AI assistant messages |
+**Physical device:** update the server URL in `app/src/main/java/com/maizehealth/assistant/di/NetworkModule.kt` to your computer’s local IP (same Wi‑Fi network), for example `http://192.168.1.10:8000/`.
 
-Replace `BASE_URL` in `NetworkModule.kt` for production deployment.
+Build from the project root:
 
-## Project Structure
+```bash
+./gradlew assembleDebug
+```
+
+---
+
+## Project structure
 
 ```
 AI-MaizeApp/
-├── backend/          # Python AI + FastAPI + Gradio
-│   ├── api/
-│   ├── app/
-│   ├── src/
-│   └── results/
-├── app/src/main/java/com/maizehealth/assistant/
-├── presentation/     # UI screens & ViewModels
-│   ├── auth/
-│   ├── home/
-│   ├── scan/
-│   ├── assistant/
-│   ├── history/
-│   ├── farm/
-│   ├── insights/
-│   └── profile/
-├── ui/
-│   ├── theme/        # Colors, typography
-│   └── components/   # Reusable UI components
-├── data/
-│   ├── remote/       # Retrofit API interfaces
-│   └── repository/   # Data layer
-├── domain/model/     # Domain models
-├── navigation/       # Nav graph & routes
-└── di/               # Hilt modules
+├── app/                 # Android application (Kotlin + Compose)
+├── backend/
+│   ├── app/             # Web UI
+│   ├── api/             # REST API for mobile
+│   ├── src/             # AI logic, chat, disease database
+│   ├── scripts/         # Dataset and index utilities
+│   └── results/         # Model files (not in git — add locally)
+├── gradle/
+└── README.md
 ```
+
+---
+
+## Configuration notes
+
+- Copy `backend/.env.example` → `backend/.env` before running the backend  
+- Model weights are placed in `backend/results/` on your machine or server  
+- Never push secrets, API keys, or `.env` files to GitHub  
+
+For more backend details, see [`backend/README.md`](backend/README.md).
+
+---
 
 ## License
 
-Final-year / research project — AI-Powered Precision Agriculture for Maize Farmers.
+Final-year / research project — AI-powered precision agriculture for maize farmers.
