@@ -128,6 +128,4 @@ AI-MaizeApp/
 └── di/               # Hilt modules
 ```
 
-## License
 
-Final-year / research project — AI-Powered Precision Agriculture for Maize Farmers.
