@@ -148,6 +148,4 @@ For more backend details, see [`backend/README.md`](backend/README.md).
 
 ---
 
-## License
 
-Final-year / research project — AI-powered precision agriculture for maize farmers.
