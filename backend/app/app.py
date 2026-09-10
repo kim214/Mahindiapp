@@ -888,6 +888,10 @@ def build_app() -> gr.Blocks:
 
 
 if __name__ == "__main__":
+    from ollama_client import get_ollama_status
+
+    ai_status = get_ollama_status()
+    print(f"[MahindAI] AI reachable={ai_status.get('reachable')} base={ai_status.get('active_base')}")
     bot = get_chatbot()
     if bot._rag is not None:
         bot._rag.warmup()

@@ -172,7 +172,7 @@ fun WeatherCard(weather: WeatherInfo, modifier: Modifier = Modifier) {
             }
             Column(horizontalAlignment = Alignment.End) {
                 Text(weather.temperature, style = MaterialTheme.typography.headlineMedium, color = MaizeGreen, fontWeight = FontWeight.Bold)
-                Text("Humidity ${weather.humidity}", style = MaterialTheme.typography.labelMedium, color = Color.Gray)
+                Text("Humidity ${weather.humidity}", style = MaterialTheme.typography.labelMedium, color = com.maizehealth.assistant.ui.theme.TextMuted)
             }
         }
     }
@@ -315,7 +315,7 @@ fun QuickActionCard(
         onClick = onClick,
         modifier = modifier.shadow(6.dp, RoundedCornerShape(20.dp), spotColor = Color.Black.copy(alpha = 0.06f)),
         shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Column(modifier = Modifier.padding(18.dp)) {
@@ -331,7 +331,7 @@ fun QuickActionCard(
             Spacer(modifier = Modifier.height(14.dp))
             Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = MaizeGreenDark)
             Spacer(modifier = Modifier.height(4.dp))
-            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = Color(0xFF757575))
+            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = com.maizehealth.assistant.ui.theme.TextMuted)
         }
     }
 }
@@ -395,12 +395,12 @@ fun FieldCard(
             Spacer(modifier = Modifier.width(16.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                Text("$acres acres · $variety", style = MaterialTheme.typography.bodySmall, color = Color.Gray)
+                Text("$acres acres · $variety", style = MaterialTheme.typography.bodySmall, color = com.maizehealth.assistant.ui.theme.TextMuted)
                 Text(growthStage, style = MaterialTheme.typography.labelMedium, color = MaizeGreen)
             }
             Column(horizontalAlignment = Alignment.End) {
                 Text("$healthPercent%", style = MaterialTheme.typography.titleLarge, color = HealthyGreen, fontWeight = FontWeight.Bold)
-                Text("Health", style = MaterialTheme.typography.labelSmall, color = Color.Gray)
+                Text("Health", style = MaterialTheme.typography.labelSmall, color = com.maizehealth.assistant.ui.theme.TextMuted)
             }
         }
     }

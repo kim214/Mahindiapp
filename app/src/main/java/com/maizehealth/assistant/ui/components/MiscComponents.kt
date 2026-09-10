@@ -7,6 +7,7 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -39,16 +40,30 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.maizehealth.assistant.domain.model.ScanStatus
+import com.maizehealth.assistant.ui.theme.ChatBotBubbleBg
+import com.maizehealth.assistant.ui.theme.ChatBotBubbleBorder
 import com.maizehealth.assistant.ui.theme.DangerRed
 import com.maizehealth.assistant.ui.theme.HealthyGreen
 import com.maizehealth.assistant.ui.theme.MaizeGreen
 import com.maizehealth.assistant.ui.theme.MaizeGreenDark
 import com.maizehealth.assistant.ui.theme.MaizeGreenMuted
+import com.maizehealth.assistant.ui.theme.TextMuted
 import com.maizehealth.assistant.ui.theme.TextOnGreen
+import com.maizehealth.assistant.ui.theme.TextPrimary
+import com.maizehealth.assistant.ui.theme.TextSecondary
 import com.maizehealth.assistant.ui.theme.WarningOrange
 
 @Composable
-fun ScanAnalysisLoader(currentStep: Int, steps: List<String>) {
+fun ScanAnalysisLoader(
+    currentStep: Int,
+    steps: List<String>,
+    forDarkBackground: Boolean = false
+) {
+    val activeText = if (forDarkBackground) TextOnGreen else MaizeGreenDark
+    val doneText = if (forDarkBackground) TextOnGreen.copy(alpha = 0.65f) else TextSecondary
+    val pendingText = if (forDarkBackground) TextOnGreen.copy(alpha = 0.35f) else TextMuted
+    val pendingDot = if (forDarkBackground) TextOnGreen.copy(alpha = 0.25f) else DividerMuted
+
     Column(
         modifier = Modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally
@@ -67,14 +82,17 @@ fun ScanAnalysisLoader(currentStep: Int, steps: List<String>) {
                 .clip(CircleShape)
                 .background(
                     Brush.radialGradient(
-                        colors = listOf(MaizeGreenMuted, MaizeGreen.copy(alpha = 0.3f))
+                        colors = listOf(
+                            if (forDarkBackground) MaizeGreen.copy(alpha = 0.35f) else MaizeGreenMuted,
+                            MaizeGreen.copy(alpha = 0.2f)
+                        )
                     )
                 ),
             contentAlignment = Alignment.Center
         ) {
             CircularProgressIndicator(
                 modifier = Modifier.size(100.dp),
-                color = MaizeGreen,
+                color = if (forDarkBackground) MaizeGold else MaizeGreen,
                 strokeWidth = 4.dp
             )
             Icon(
@@ -83,7 +101,7 @@ fun ScanAnalysisLoader(currentStep: Int, steps: List<String>) {
                 modifier = Modifier
                     .size(48.dp)
                     .rotate(rotation),
-                tint = MaizeGreenDark
+                tint = if (forDarkBackground) TextOnGreen else MaizeGreenDark
             )
         }
 
@@ -94,7 +112,7 @@ fun ScanAnalysisLoader(currentStep: Int, steps: List<String>) {
             val isDone = index < currentStep
             Row(
                 modifier = Modifier
-                    .fillMaxWidth(0.8f)
+                    .fillMaxWidth(0.85f)
                     .padding(vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Start
@@ -106,8 +124,8 @@ fun ScanAnalysisLoader(currentStep: Int, steps: List<String>) {
                         .background(
                             when {
                                 isDone -> HealthyGreen
-                                isActive -> MaizeGreen
-                                else -> Color.LightGray
+                                isActive -> if (forDarkBackground) MaizeGold else MaizeGreen
+                                else -> pendingDot
                             }
                         )
                 )
@@ -116,9 +134,9 @@ fun ScanAnalysisLoader(currentStep: Int, steps: List<String>) {
                     step,
                     style = MaterialTheme.typography.bodyMedium,
                     color = when {
-                        isActive -> MaizeGreenDark
-                        isDone -> Color.Gray
-                        else -> Color.LightGray
+                        isActive -> activeText
+                        isDone -> doneText
+                        else -> pendingText
                     },
                     fontWeight = if (isActive) FontWeight.SemiBold else FontWeight.Normal
                 )
@@ -127,29 +145,84 @@ fun ScanAnalysisLoader(currentStep: Int, steps: List<String>) {
     }
 }
 
+private val DividerMuted = Color(0xFFBDBDBD)
+
 @Composable
 fun AiMessageBubble(content: String, modifier: Modifier = Modifier) {
     Row(modifier = modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Start) {
-        Box(
-            modifier = Modifier
-                .size(38.dp)
-                .shadow(4.dp, CircleShape)
-                .clip(CircleShape)
-                .background(Brush.linearGradient(listOf(MaizeGreen, MaizeGreenDark))),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(Icons.Default.Eco, contentDescription = null, tint = TextOnGreen, modifier = Modifier.size(20.dp))
-        }
+        AiAvatar()
         Spacer(modifier = Modifier.size(10.dp))
         Box(
             modifier = Modifier
                 .widthIn(max = 290.dp)
-                .shadow(2.dp, RoundedCornerShape(4.dp, 20.dp, 20.dp, 20.dp))
+                .shadow(2.dp, RoundedCornerShape(4.dp, 20.dp, 20.dp, 20.dp), spotColor = MaizeGreen.copy(alpha = 0.08f))
                 .clip(RoundedCornerShape(4.dp, 20.dp, 20.dp, 20.dp))
-                .background(Color.White)
+                .background(ChatBotBubbleBg)
+                .border(1.dp, ChatBotBubbleBorder, RoundedCornerShape(4.dp, 20.dp, 20.dp, 20.dp))
                 .padding(horizontal = 16.dp, vertical = 14.dp)
         ) {
-            Text(content, style = MaterialTheme.typography.bodyMedium, color = Color(0xFF1C1B1F), lineHeight = MaterialTheme.typography.bodyMedium.lineHeight)
+            Text(
+                content,
+                style = MaterialTheme.typography.bodyMedium,
+                color = TextPrimary,
+                lineHeight = MaterialTheme.typography.bodyMedium.lineHeight
+            )
+        }
+    }
+}
+
+@Composable
+fun TypingIndicatorBubble(modifier: Modifier = Modifier) {
+    Row(modifier = modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Start) {
+        AiAvatar()
+        Spacer(modifier = Modifier.size(10.dp))
+        Box(
+            modifier = Modifier
+                .shadow(2.dp, RoundedCornerShape(4.dp, 20.dp, 20.dp, 20.dp))
+                .clip(RoundedCornerShape(4.dp, 20.dp, 20.dp, 20.dp))
+                .background(ChatBotBubbleBg)
+                .border(1.dp, ChatBotBubbleBorder, RoundedCornerShape(4.dp, 20.dp, 20.dp, 20.dp))
+                .padding(horizontal = 18.dp, vertical = 16.dp)
+        ) {
+            TypingDots()
+        }
+    }
+}
+
+@Composable
+private fun AiAvatar() {
+    Box(
+        modifier = Modifier
+            .size(38.dp)
+            .shadow(4.dp, CircleShape, spotColor = MaizeGreen.copy(alpha = 0.2f))
+            .clip(CircleShape)
+            .background(Brush.linearGradient(listOf(MaizeGreen, MaizeGreenDark))),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(Icons.Default.Eco, contentDescription = null, tint = TextOnGreen, modifier = Modifier.size(20.dp))
+    }
+}
+
+@Composable
+private fun TypingDots() {
+    val infiniteTransition = rememberInfiniteTransition(label = "typing")
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+        repeat(3) { index ->
+            val alpha by infiniteTransition.animateFloat(
+                initialValue = 0.25f,
+                targetValue = 1f,
+                animationSpec = infiniteRepeatable(
+                    animation = tween(600, delayMillis = index * 180, easing = LinearEasing),
+                    repeatMode = RepeatMode.Reverse
+                ),
+                label = "dot$index"
+            )
+            Box(
+                modifier = Modifier
+                    .size(8.dp)
+                    .clip(CircleShape)
+                    .background(MaizeGreen.copy(alpha = alpha))
+            )
         }
     }
 }
@@ -163,7 +236,7 @@ fun FarmerMessageBubble(content: String, modifier: Modifier = Modifier) {
         Box(
             modifier = Modifier
                 .widthIn(max = 290.dp)
-                .shadow(3.dp, RoundedCornerShape(20.dp, 4.dp, 20.dp, 20.dp))
+                .shadow(3.dp, RoundedCornerShape(20.dp, 4.dp, 20.dp, 20.dp), spotColor = MaizeGreen.copy(alpha = 0.15f))
                 .clip(RoundedCornerShape(20.dp, 4.dp, 20.dp, 20.dp))
                 .background(Brush.linearGradient(listOf(MaizeGreen, MaizeGreenDark)))
                 .padding(horizontal = 16.dp, vertical = 14.dp)
@@ -191,10 +264,11 @@ fun ScanHistoryItem(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .shadow(4.dp, RoundedCornerShape(18.dp), spotColor = Color.Black.copy(alpha = 0.05f))
+            .shadow(4.dp, RoundedCornerShape(18.dp), spotColor = MaizeGreen.copy(alpha = 0.06f))
             .clip(RoundedCornerShape(18.dp))
             .clickable(onClick = onClick)
-            .background(Color.White)
+            .background(MaterialTheme.colorScheme.surface)
+            .border(1.dp, ChatBotBubbleBorder, RoundedCornerShape(18.dp))
             .padding(16.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -206,8 +280,8 @@ fun ScanHistoryItem(
         )
         Spacer(modifier = Modifier.size(16.dp))
         Column(modifier = Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-            Text("$date · $fieldName", style = MaterialTheme.typography.bodySmall, color = Color.Gray)
+            Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = TextPrimary)
+            Text("$date · $fieldName", style = MaterialTheme.typography.bodySmall, color = TextMuted)
         }
         Box(
             modifier = Modifier
@@ -232,8 +306,8 @@ fun EmptyStateMessage(
     ) {
         Icon(Icons.Default.Eco, contentDescription = null, modifier = Modifier.size(64.dp), tint = MaizeGreen.copy(alpha = 0.4f))
         Spacer(modifier = Modifier.height(16.dp))
-        Text(title, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
+        Text(title, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center, color = TextPrimary)
         Spacer(modifier = Modifier.height(8.dp))
-        Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = Color.Gray, textAlign = TextAlign.Center)
+        Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = TextMuted, textAlign = TextAlign.Center)
     }
 }

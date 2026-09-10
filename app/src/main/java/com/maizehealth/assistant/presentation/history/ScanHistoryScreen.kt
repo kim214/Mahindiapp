@@ -39,7 +39,8 @@ fun ScanHistoryScreen(
                 title = { Text("Scan History", color = TextOnGreen, fontWeight = FontWeight.Bold) },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaizeGreenDark)
             )
-        }
+        },
+        containerColor = MaterialTheme.colorScheme.background
     ) { padding ->
         LazyColumn(
             modifier = Modifier

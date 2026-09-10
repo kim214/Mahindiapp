@@ -318,6 +318,13 @@ def health():
     return {"status": "ok", "demo_mode": predictor.demo_mode}
 
 
+@app.get("/health/ai")
+def health_ai():
+    from ollama_client import get_ollama_status
+
+    return get_ollama_status()
+
+
 @app.post("/auth/login", response_model=User)
 def login(req: LoginRequest):
     return User(email=req.email, name=req.email.split("@")[0].title())

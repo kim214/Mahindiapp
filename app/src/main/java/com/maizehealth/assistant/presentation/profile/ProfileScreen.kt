@@ -54,7 +54,8 @@ fun ProfileScreen(onLogout: () -> Unit) {
                 title = { Text("Profile", color = TextOnGreen, fontWeight = FontWeight.Bold) },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaizeGreenDark)
             )
-        }
+        },
+        containerColor = MaterialTheme.colorScheme.background
     ) { padding ->
         Column(
             modifier = Modifier

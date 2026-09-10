@@ -32,6 +32,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -46,6 +47,8 @@ import com.maizehealth.assistant.ui.theme.MaizeGold
 import com.maizehealth.assistant.ui.theme.MaizeGreen
 import com.maizehealth.assistant.ui.theme.MaizeGreenDark
 import com.maizehealth.assistant.ui.theme.MaizeGreenMuted
+import com.maizehealth.assistant.ui.theme.NavInactive
+import com.maizehealth.assistant.ui.theme.TextOnGreen
 
 enum class BottomNavItem(
     val route: String,
@@ -76,8 +79,8 @@ fun MaizeBottomBar(
                 .align(Alignment.BottomCenter)
                 .shadow(16.dp, RoundedCornerShape(28.dp), spotColor = MaizeGreen.copy(alpha = 0.18f)),
             shape = RoundedCornerShape(28.dp),
-            color = Color.White,
-            tonalElevation = 1.dp
+            color = MaterialTheme.colorScheme.surface,
+            tonalElevation = 2.dp
         ) {
             Row(
                 modifier = Modifier
@@ -123,7 +126,7 @@ fun MaizeBottomBar(
                 Icon(
                     Icons.Default.CameraAlt,
                     contentDescription = "Scan",
-                    tint = Color.White,
+                    tint = TextOnGreen,
                     modifier = Modifier.size(30.dp)
                 )
             }
@@ -132,7 +135,7 @@ fun MaizeBottomBar(
         Text(
             "Scan",
             style = MaterialTheme.typography.labelSmall,
-            color = if (scanSelected) MaizeGreen else Color.Gray,
+            color = if (scanSelected) MaizeGreen else NavInactive,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .offset(y = (-6).dp)
@@ -153,7 +156,7 @@ private fun SideNavItem(
             .clip(RoundedCornerShape(16.dp))
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
-                indication = null,
+                indication = ripple(bounded = true, radius = 24.dp),
                 onClick = { onNavigate(item.route) }
             )
             .padding(horizontal = 12.dp, vertical = 6.dp)
@@ -168,7 +171,7 @@ private fun SideNavItem(
             Icon(
                 if (selected) item.selectedIcon else item.unselectedIcon,
                 contentDescription = item.label,
-                tint = if (selected) MaizeGreen else Color(0xFF9E9E9E),
+                tint = if (selected) MaizeGreen else NavInactive,
                 modifier = Modifier.size(22.dp)
             )
         }
@@ -176,7 +179,7 @@ private fun SideNavItem(
         Text(
             item.label,
             style = MaterialTheme.typography.labelSmall,
-            color = if (selected) MaizeGreen else Color(0xFF9E9E9E)
+            color = if (selected) MaizeGreen else NavInactive
         )
     }
 }

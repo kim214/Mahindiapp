@@ -61,6 +61,9 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import com.maizehealth.assistant.ui.components.ScanAnalysisLoader
 import com.maizehealth.assistant.ui.theme.MaizeGold
 import com.maizehealth.assistant.ui.theme.MaizeGreen
+import com.maizehealth.assistant.ui.theme.MaizeGreenDark
+import com.maizehealth.assistant.ui.theme.ScanOverlayDark
+import com.maizehealth.assistant.ui.theme.ScanSurfaceDark
 import com.maizehealth.assistant.ui.theme.TextOnGreen
 
 private val scanTips = listOf("Good lighting", "Focus on leaf", "Fill the frame", "Avoid blur")
@@ -137,21 +140,22 @@ fun ScanScreen(
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = TextOnGreen)
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color(0xFF1A1A1A))
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaizeGreenDark)
             )
         },
-        containerColor = Color(0xFF0D0D0D)
+        containerColor = ScanOverlayDark
     ) { padding ->
         Box(modifier = Modifier.fillMaxSize().padding(padding)) {
             when {
                 uiState.isAnalyzing -> {
                     Box(
-                        modifier = Modifier.fillMaxSize().background(Color(0xFF1A1A1A)),
+                        modifier = Modifier.fillMaxSize().background(ScanSurfaceDark),
                         contentAlignment = Alignment.Center
                     ) {
                         ScanAnalysisLoader(
                             currentStep = uiState.analysisStep,
-                            steps = uiState.analysisSteps
+                            steps = uiState.analysisSteps,
+                            forDarkBackground = true
                         )
                     }
                 }
@@ -219,7 +223,11 @@ fun ScanScreen(
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             scanTips.forEach { tip ->
-                                Surface(shape = RoundedCornerShape(20.dp), color = Color.White.copy(alpha = 0.12f)) {
+                                Surface(
+                                    shape = RoundedCornerShape(20.dp),
+                                    color = MaizeGold.copy(alpha = 0.15f),
+                                    border = androidx.compose.foundation.BorderStroke(1.dp, MaizeGold.copy(alpha = 0.35f))
+                                ) {
                                     Row(
                                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                                         verticalAlignment = Alignment.CenterVertically,
@@ -266,7 +274,7 @@ fun ScanScreen(
                                 onClick = {
                                     galleryLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
                                 },
-                                modifier = Modifier.size(52.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.12f))
+                                modifier = Modifier.size(52.dp).clip(CircleShape).background(MaizeGold.copy(alpha = 0.2f))
                             ) {
                                 Icon(Icons.Default.PhotoLibrary, "Gallery", tint = TextOnGreen, modifier = Modifier.size(26.dp))
                             }
@@ -310,7 +318,7 @@ fun ScanScreen(
                                         CameraSelector.LENS_FACING_BACK
                                     }
                                 },
-                                modifier = Modifier.size(52.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.12f))
+                                modifier = Modifier.size(52.dp).clip(CircleShape).background(MaizeGold.copy(alpha = 0.2f))
                             ) {
                                 Icon(Icons.Default.Cameraswitch, "Switch", tint = TextOnGreen, modifier = Modifier.size(26.dp))
                             }

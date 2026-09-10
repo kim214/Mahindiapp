@@ -38,6 +38,7 @@ import com.maizehealth.assistant.ui.theme.MaizeGold
 import com.maizehealth.assistant.ui.theme.MaizeGreen
 import com.maizehealth.assistant.ui.theme.MaizeGreenDark
 import com.maizehealth.assistant.ui.theme.MaizeGreenMuted
+import com.maizehealth.assistant.ui.theme.TextMuted
 import com.maizehealth.assistant.ui.theme.TextOnGreen
 import com.maizehealth.assistant.ui.theme.WarningOrange
 
@@ -52,7 +53,8 @@ fun InsightsScreen(viewModel: InsightsViewModel = hiltViewModel()) {
                 title = { Text("Insights & Reports", color = TextOnGreen, fontWeight = FontWeight.Bold) },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaizeGreenDark)
             )
-        }
+        },
+        containerColor = MaterialTheme.colorScheme.background
     ) { padding ->
         Column(
             modifier = Modifier
@@ -134,7 +136,7 @@ private fun TrendChart(title: String, data: List<TrendPoint>, color: Color) {
                                 .height((point.value / maxValue * 80).dp.coerceAtLeast(4.dp))
                         )
                         Spacer(modifier = Modifier.height(4.dp))
-                        Text(point.label, style = MaterialTheme.typography.labelSmall, color = Color.Gray)
+                        Text(point.label, style = MaterialTheme.typography.labelSmall, color = TextMuted)
                     }
                 }
             }

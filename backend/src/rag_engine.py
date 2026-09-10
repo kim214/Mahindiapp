@@ -27,17 +27,18 @@ CONTEXT_MAX_CHARS = 500
 TOTAL_CONTEXT_MAX = int(os.environ.get("RAG_CONTEXT_MAX", "2400"))
 
 from ollama_client import (
-    OLLAMA_BASE,
     OLLAMA_KEEP_ALIVE,
     OLLAMA_MODEL_EN,
     OLLAMA_MODEL_SW,
     OLLAMA_NUM_CTX,
     OLLAMA_NUM_PREDICT,
+    get_ollama_status,
     ollama_available,
     ollama_generate,
     ollama_generate_stream,
     ollama_headers,
     ollama_model_for_lang,
+    resolve_ollama_base,
 )
 
 OLLAMA_FAST_MODE = os.environ.get("OLLAMA_FAST_MODE", "1").strip().lower() in ("1", "true", "yes")
@@ -254,15 +255,17 @@ class RAGEngine:
 
     def warmup(self) -> None:
         """Preload Ollama model so first chat is faster."""
-        if not self._ollama_available():
+        base, use_key = resolve_ollama_base(force_check=True)
+        if not base:
             return
         try:
             import httpx
 
+            headers = ollama_headers()
             for model in {OLLAMA_MODEL_EN, OLLAMA_MODEL_SW}:
                 httpx.post(
-                    f"{OLLAMA_BASE}/api/generate",
-                    headers=ollama_headers(),
+                    f"{base}/api/generate",
+                    headers=headers,
                     json={
                         "model": model,
                         "prompt": "OK",
@@ -509,18 +512,15 @@ def get_engine_status() -> dict:
         except Exception as exc:
             status["gemini_message"] = f"Connection error: {exc}"
 
-    try:
-        import httpx
-        r = httpx.get(f"{OLLAMA_BASE}/api/tags", headers=ollama_headers(), timeout=8.0)
-        status["ollama_working"] = r.status_code == 200
-        if status["ollama_working"]:
-            status["ollama_message"] = (
-                f"Connected EN={OLLAMA_MODEL_EN}, SW={OLLAMA_MODEL_SW}"
-            )
-            status["ollama_models"] = {"en": OLLAMA_MODEL_EN, "sw": OLLAMA_MODEL_SW}
-            status["active_mode"] = "Ollama AI (primary)"
-    except Exception:
-        pass
+    ai = get_ollama_status()
+    status["ollama_working"] = ai.get("reachable", False)
+    if status["ollama_working"]:
+        status["ollama_message"] = (
+            f"Connected EN={OLLAMA_MODEL_EN}, SW={OLLAMA_MODEL_SW}"
+        )
+        status["ollama_models"] = {"en": OLLAMA_MODEL_EN, "sw": OLLAMA_MODEL_SW}
+        status["ollama_active_base"] = ai.get("active_base", "")
+        status["active_mode"] = "Ollama AI (primary)"
 
     if not status["gemini_working"] and not status["ollama_working"]:
         status["active_mode"] = "Ollama offline — chat unavailable"

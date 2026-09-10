@@ -182,7 +182,7 @@ fun ScanResultScreen(
                     MetricChip("Affected", scan.affectedArea.take(12), MaizeGold)
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         RiskBadge(scan.riskLevel)
-                        Text("Risk", style = MaterialTheme.typography.labelMedium, color = Color.Gray)
+                        Text("Risk", style = MaterialTheme.typography.labelMedium, color = com.maizehealth.assistant.ui.theme.TextMuted)
                     }
                 }
 
@@ -259,7 +259,7 @@ fun ScanResultScreen(
 private fun MetricChip(label: String, value: String, color: Color) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Text(value, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = color)
-        Text(label, style = MaterialTheme.typography.labelMedium, color = Color.Gray)
+        Text(label, style = MaterialTheme.typography.labelMedium, color = com.maizehealth.assistant.ui.theme.TextMuted)
     }
 }
 

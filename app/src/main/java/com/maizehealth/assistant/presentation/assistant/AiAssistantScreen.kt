@@ -1,6 +1,5 @@
 package com.maizehealth.assistant.presentation.assistant
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -43,6 +42,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.foundation.background
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -50,6 +50,9 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.maizehealth.assistant.ui.components.AiMessageBubble
 import com.maizehealth.assistant.ui.components.FarmerMessageBubble
+import com.maizehealth.assistant.ui.components.MaizeScreenBackground
+import com.maizehealth.assistant.ui.components.TypingIndicatorBubble
+import com.maizehealth.assistant.ui.theme.ChatInputBg
 import com.maizehealth.assistant.ui.theme.MaizeGreen
 import com.maizehealth.assistant.ui.theme.MaizeGreenDark
 import com.maizehealth.assistant.ui.theme.MaizeGreenMuted
@@ -83,9 +86,10 @@ fun AiAssistantScreen(
         viewModel.refreshWelcomeAfterScan()
     }
 
-    LaunchedEffect(uiState.messages.size) {
-        if (uiState.messages.isNotEmpty()) {
-            listState.animateScrollToItem(uiState.messages.size - 1)
+    LaunchedEffect(uiState.messages.size, uiState.isLoading) {
+        val itemCount = uiState.messages.size + if (uiState.isLoading) 1 else 0
+        if (itemCount > 0) {
+            listState.animateScrollToItem(itemCount - 1)
         }
     }
 
@@ -129,97 +133,110 @@ fun AiAssistantScreen(
             )
         }
     ) { padding ->
-        Column(
+        MaizeScreenBackground(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
                 .imePadding()
-                .background(
-                    Brush.verticalGradient(
-                        colors = listOf(MaizeGreenMuted.copy(alpha = 0.35f), Color(0xFFF5F9F5))
-                    )
-                )
         ) {
-            LazyColumn(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
-                state = listState,
-                verticalArrangement = Arrangement.spacedBy(14.dp)
-            ) {
-                items(uiState.messages, key = { it.id }) { message ->
-                    if (message.isFromUser) {
-                        FarmerMessageBubble(message.content)
-                    } else {
-                        AiMessageBubble(message.content)
-                    }
-                }
-            }
-
-            if (uiState.messages.size <= 1) {
-                LazyRow(
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+            Column(modifier = Modifier.fillMaxSize()) {
+                LazyColumn(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    state = listState,
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
-                    items(prompts) { prompt ->
-                        Surface(
-                            shape = RoundedCornerShape(20.dp),
-                            color = Color.White,
-                            shadowElevation = 2.dp,
-                            modifier = Modifier.clickable { viewModel.sendPrompt(prompt) }
-                        ) {
-                            Text(
-                                prompt,
-                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaizeGreenDark
-                            )
+                    items(uiState.messages, key = { it.id }) { message ->
+                        if (message.isFromUser) {
+                            FarmerMessageBubble(message.content)
+                        } else {
+                            AiMessageBubble(message.content)
+                        }
+                    }
+                    if (uiState.isLoading) {
+                        item(key = "typing") {
+                            TypingIndicatorBubble()
                         }
                     }
                 }
-            }
 
-            Surface(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 10.dp)
-                    .shadow(8.dp, RoundedCornerShape(28.dp)),
-                shape = RoundedCornerShape(28.dp),
-                color = Color.White,
-                tonalElevation = 2.dp
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    OutlinedTextField(
-                        value = uiState.inputText,
-                        onValueChange = viewModel::onInputChange,
-                        modifier = Modifier.weight(1f),
-                        placeholder = {
-                            Text(
-                                if (uiState.language == "sw") "Uliza kuhusu mahindi yako…"
-                                else "Ask about your maize crop..."
-                            )
-                        },
-                        shape = RoundedCornerShape(24.dp),
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = Color.Transparent,
-                            unfocusedBorderColor = Color.Transparent,
-                            focusedContainerColor = MaizeGreenMuted.copy(alpha = 0.35f),
-                            unfocusedContainerColor = MaizeGreenMuted.copy(alpha = 0.2f)
-                        ),
-                        maxLines = 3
-                    )
-                    Spacer(modifier = Modifier.size(6.dp))
-                    FloatingActionButton(
-                        onClick = viewModel::sendMessage,
-                        modifier = Modifier.size(48.dp),
-                        containerColor = MaizeGreen,
-                        shape = CircleShape
+                if (uiState.messages.size <= 1 && !uiState.isLoading) {
+                    LazyRow(
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Send", tint = TextOnGreen, modifier = Modifier.size(20.dp))
+                        items(prompts) { prompt ->
+                            Surface(
+                                shape = RoundedCornerShape(20.dp),
+                                color = MaterialTheme.colorScheme.surface,
+                                shadowElevation = 2.dp,
+                                modifier = Modifier.clickable { viewModel.sendPrompt(prompt) }
+                            ) {
+                                Text(
+                                    prompt,
+                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaizeGreenDark
+                                )
+                            }
+                        }
+                    }
+                }
+
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 10.dp)
+                        .shadow(8.dp, RoundedCornerShape(28.dp), spotColor = MaizeGreen.copy(alpha = 0.1f)),
+                    shape = RoundedCornerShape(28.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    tonalElevation = 2.dp
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        OutlinedTextField(
+                            value = uiState.inputText,
+                            onValueChange = viewModel::onInputChange,
+                            modifier = Modifier.weight(1f),
+                            enabled = !uiState.isLoading,
+                            placeholder = {
+                                Text(
+                                    if (uiState.language == "sw") "Uliza kuhusu mahindi yako…"
+                                    else "Ask about your maize crop...",
+                                    color = MaizeGreenDark.copy(alpha = 0.5f)
+                                )
+                            },
+                            shape = RoundedCornerShape(24.dp),
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedBorderColor = Color.Transparent,
+                                unfocusedBorderColor = Color.Transparent,
+                                focusedContainerColor = ChatInputBg,
+                                unfocusedContainerColor = ChatInputBg.copy(alpha = 0.7f),
+                                focusedTextColor = MaizeGreenDark,
+                                unfocusedTextColor = MaizeGreenDark
+                            ),
+                            maxLines = 3
+                        )
+                        Spacer(modifier = Modifier.size(6.dp))
+                        FloatingActionButton(
+                            onClick = {
+                                if (!uiState.isLoading) viewModel.sendMessage()
+                            },
+                            modifier = Modifier.size(48.dp),
+                            containerColor = if (uiState.isLoading) MaizeGreen.copy(alpha = 0.45f) else MaizeGreen,
+                            shape = CircleShape
+                        ) {
+                            Icon(
+                                Icons.AutoMirrored.Filled.Send,
+                                contentDescription = "Send",
+                                tint = TextOnGreen,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
                     }
                 }
             }
