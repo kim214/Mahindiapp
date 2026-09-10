@@ -1,0 +1,6 @@
+# Place training images here (ImageFolder layout)
+#
+# data/maize/train/Healthy/
+# data/maize/train/Northern Corn Leaf Blight/
+# data/maize/val/Healthy/
+# ...

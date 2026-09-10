@@ -1,0 +1,13 @@
+{
+  "Fall Armyworm": 0,
+  "Healthy": 1,
+  "Herbicide Burn": 2,
+  "Magnesium Deficiency": 3,
+  "Maize Streak Virus": 4,
+  "Multiple Conditions": 5,
+  "Nitrogen Deficiency": 6,
+  "Potassium Deficiency": 7,
+  "Stalk Borer": 8,
+  "Sulphur Deficiency": 9,
+  "Zinc Deficiency": 10
+}
