@@ -19,7 +19,6 @@ from disease_db import (
     severity_to_api,
     urgency_to_risk,
 )
-from feature_matcher import get_feature_matcher
 from image_heuristics import analyze_image, blend_scores
 from plant_validator import PlantValidationError, ensure_plant_image
 from scan_advisor import enrich_scan_prediction
@@ -41,12 +40,31 @@ def load_class_names() -> List[str]:
     return list(MAIZE_DISEASES.keys())
 
 
+_matcher_failed = False
+
+
+def _safe_feature_matcher():
+    """Return the torch reference matcher, or None if torch / weights are unavailable."""
+    global _matcher_failed
+    if _matcher_failed:
+        return None
+    try:
+        from feature_matcher import get_feature_matcher
+
+        return get_feature_matcher()
+    except Exception as exc:
+        _matcher_failed = True
+        print(f"Reference feature matcher unavailable, using heuristics only: {exc}")
+        return None
+
+
 class MaizePredictor:
     """Predict maize health class from leaf/plant images."""
 
     def __init__(self):
         self.class_names = load_class_names()
         self.keras_model = None
+        self.savedmodel_fn = None
         self.torch_model = None
         self.tflite_interpreter = None
         self.tflite_input = None
@@ -95,14 +113,41 @@ class MaizePredictor:
 
         try:
             import tensorflow as tf
-            self.keras_model = tf.keras.models.load_model(str(model_path))
+        except Exception as exc:
+            print(f"TensorFlow unavailable: {exc}")
+            return
+
+        # Native .keras / .h5 files load with Keras 3 directly.
+        if model_path.is_file():
+            try:
+                self.keras_model = tf.keras.models.load_model(str(model_path))
+                self.demo_mode = False
+                self.model_type = "mobilenet_keras"
+                self._apply_class_indices()
+                return
+            except Exception as exc:
+                print(f"Keras model load failed: {exc}")
+                self.keras_model = None
+            if not KERAS_SAVEDMODEL_DIR.exists():
+                return
+            model_path = KERAS_SAVEDMODEL_DIR
+
+        # Legacy TF SavedModel directory (model.save('plant_disease') from the notebook).
+        # Keras 3 (TF >= 2.16) can no longer load these with load_model(), so use the
+        # raw serving signature instead.
+        try:
+            loaded = tf.saved_model.load(str(model_path))
+            fn = loaded.signatures["serving_default"]
+            self._savedmodel_ref = loaded  # keep variables alive
+            self._savedmodel_input = next(iter(fn.structured_input_signature[1].keys()))
+            self._savedmodel_output = next(iter(fn.structured_outputs.keys()))
+            self.savedmodel_fn = fn
             self.demo_mode = False
             self.model_type = "mobilenet_keras"
-
             self._apply_class_indices()
         except Exception as exc:
-            print(f"Keras model load failed: {exc}")
-            self.keras_model = None
+            print(f"SavedModel load failed: {exc}")
+            self.savedmodel_fn = None
 
     def _load_pytorch(self) -> None:
         if not PYTORCH_WEIGHTS.exists():
@@ -160,16 +205,21 @@ class MaizePredictor:
         img = image.resize((224, 224))
         arr = np.array(img, dtype=np.float32) / 255.0
         arr = np.expand_dims(arr, axis=0)
-        preds = self.keras_model.predict(arr, verbose=0)[0]
+        if self.savedmodel_fn is not None:
+            import tensorflow as tf
+            out = self.savedmodel_fn(**{self._savedmodel_input: tf.constant(arr)})
+            preds = out[self._savedmodel_output].numpy()[0]
+        else:
+            preds = self.keras_model.predict(arr, verbose=0)[0]
         probs = {self.class_names[i]: float(preds[i]) for i in range(len(self.class_names))}
         best_idx = int(np.argmax(preds))
         return self.class_names[best_idx], float(preds[best_idx]), probs
 
     def _demo_predict(self, image: Image.Image) -> Tuple[str, float, Dict[str, float]]:
-        matcher = get_feature_matcher()
-        feat_label, feat_conf, feat_probs = matcher.predict(image, self.class_names)
+        matcher = _safe_feature_matcher()
         heur_scores = analyze_image(image)
-        if matcher.has_references:
+        if matcher is not None and matcher.has_references:
+            feat_label, feat_conf, feat_probs = matcher.predict(image, self.class_names)
             return blend_scores(feat_probs, heur_scores, feature_weight=0.78)
         return blend_scores(
             {c: 1.0 / len(self.class_names) for c in self.class_names},
@@ -185,15 +235,15 @@ class MaizePredictor:
 
         ref_sim = None
         if self.demo_mode:
-            matcher = get_feature_matcher()
-            if matcher.has_references:
+            matcher = _safe_feature_matcher()
+            if matcher is not None and matcher.has_references:
                 ref_sim = matcher.max_similarity(image)
 
         ensure_plant_image(image, demo_mode=self.demo_mode, reference_similarity=ref_sim)
 
         if self.tflite_interpreter is not None:
             label, confidence, probs = self._tflite_predict(image)
-        elif self.keras_model is not None:
+        elif self.keras_model is not None or self.savedmodel_fn is not None:
             label, confidence, probs = self._keras_predict(image)
         elif self.torch_model is not None:
             label, confidence, probs = self._torch_predict(image)

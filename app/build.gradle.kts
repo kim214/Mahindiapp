@@ -26,7 +26,12 @@ android {
     buildTypes {
         debug {
             manifestPlaceholders["usesCleartextTraffic"] = "true"
-            buildConfigField("String", "API_BASE_URL", "\"http://10.0.2.2:8000/\"")
+            // Emulator → host machine by default. For a physical phone on the same Wi-Fi run
+            //   ./gradlew assembleDebug -PMAHINDAI_DEBUG_API_URL=http://192.168.1.10:8000/
+            // (or put MAHINDAI_DEBUG_API_URL=... in gradle.properties / ~/.gradle/gradle.properties).
+            val debugApiUrl = project.findProperty("MAHINDAI_DEBUG_API_URL") as String?
+                ?: "http://10.0.2.2:8000/"
+            buildConfigField("String", "API_BASE_URL", "\"$debugApiUrl\"")
         }
         release {
             isMinifyEnabled = false

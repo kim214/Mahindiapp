@@ -649,6 +649,39 @@ class MaizeChatbot:
             "The cloud Ollama server could not be reached — please try again in a few minutes."
         )
 
+    def _offline_answer(
+        self,
+        query: str,
+        lang: str,
+        disease_hint: str | None,
+        intent: str | None,
+        from_scan: bool = False,
+    ) -> tuple[str, float, str] | None:
+        """Answer from the built-in knowledge base when no LLM server is reachable."""
+        hit = None
+        try:
+            if from_scan and disease_hint:
+                hit = self._match_disease_direct(disease_hint, lang)
+            if hit is None:
+                hit = self._match_curated(query, lang, intent)
+            if hit is None and disease_hint:
+                hit = self._match_disease_direct(disease_hint, lang)
+            if hit is None:
+                ds = self._match_dataset(query, lang)
+                if ds:
+                    hit = (ds[0], ds[1], "dataset")
+        except Exception:
+            hit = None
+        if hit is None:
+            return None
+        answer, score, source = hit
+        note = (
+            "\n\n_(Jibu kutoka hifadhidata ya ndani — huduma ya AI haipatikani kwa sasa.)_"
+            if lang == "sw"
+            else "\n\n_(Answer from the built-in knowledge base — the AI service is offline right now.)_"
+        )
+        return answer + note, float(min(score, 1.0)), f"offline:{source}"
+
     def chat_stream(self, message: str, lang: str = "en", scan_context: dict | None = None):
         """Yield assistant reply text in chunks for streaming UI."""
         if not message or not message.strip():
@@ -662,14 +695,16 @@ class MaizeChatbot:
             yield self._unsure_response(reply_lang)
             return
 
-        disease_hint, _intent = self._route_intent(query, message)
+        disease_hint, intent = self._route_intent(query, message)
 
         from scan_context import is_scan_related_query, ScanContext
 
+        from_scan = False
         if scan_context and is_scan_related_query(query, message):
             ctx = ScanContext.from_dict(scan_context)
             if ctx:
                 disease_hint = ctx.disease_name
+                from_scan = True
 
         if self._rag is not None:
             try:
@@ -685,7 +720,8 @@ class MaizeChatbot:
             except Exception:
                 pass
 
-        yield self._ollama_unavailable_response(reply_lang)
+        offline = self._offline_answer(query, reply_lang, disease_hint, intent, from_scan)
+        yield offline[0] if offline else self._ollama_unavailable_response(reply_lang)
 
     def chat(self, message: str, lang: str = "en", scan_context: dict | None = None) -> dict:
         if not message or not message.strip():
@@ -718,10 +754,12 @@ class MaizeChatbot:
 
         from scan_context import is_scan_related_query, ScanContext
 
+        from_scan = False
         if scan_context and is_scan_related_query(query, message):
             ctx = ScanContext.from_dict(scan_context)
             if ctx:
                 disease_hint = ctx.disease_name
+                from_scan = True
 
         # Primary path — Ollama / Gemini writes every on-topic answer
         if self._rag is not None:
@@ -744,7 +782,17 @@ class MaizeChatbot:
             except Exception:
                 pass
 
-        # Ollama configured but failed — do not fall back to dataset
+        # LLM unreachable — answer from the built-in knowledge base instead of failing
+        offline = self._offline_answer(query, reply_lang, disease_hint, intent, from_scan)
+        if offline:
+            return {
+                "response": offline[0],
+                "detected_language": detected,
+                "response_language": reply_lang,
+                "confidence": offline[1],
+                "source": offline[2],
+            }
+
         return {
             "response": self._ollama_unavailable_response(reply_lang),
             "detected_language": detected,

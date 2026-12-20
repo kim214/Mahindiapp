@@ -111,7 +111,13 @@ API documentation: **http://localhost:8000/docs**
 
 **Emulator:** the app is preconfigured to reach the backend at `http://10.0.2.2:8000/`.
 
-**Physical device:** update the server URL in `app/src/main/java/com/maizehealth/assistant/di/NetworkModule.kt` to your computer’s local IP (same Wi‑Fi network), for example `http://192.168.1.10:8000/`.
+**Physical device (debug build):** point the app at your computer’s local IP (same Wi‑Fi network) when building — no code edits needed:
+
+```bash
+./gradlew assembleDebug -PMAHINDAI_DEBUG_API_URL=http://192.168.1.10:8000/
+```
+
+**Release build:** uses the live server `https://mahindiapp.duckdns.org/api/` (override with `-PMAHINDAI_API_URL=...`).
 
 Build from the project root:
 
@@ -136,24 +142,18 @@ AI-MaizeApp/
 └── README.md
 ```
 
-<<<<<<< HEAD
 ---
 
 ## Configuration notes
 
 - Copy `backend/.env.example` → `backend/.env` before running the backend  
 - Model weights are placed in `backend/results/` on your machine or server  
+- The bundled model `backend/results/plant_disease/` is a TensorFlow SavedModel; it is loaded through its serving signature, so it works with Keras 3 / TensorFlow 2.16+  
+- AI chat uses Ollama (or Gemini). If no LLM server is reachable, chat still answers from the built-in maize knowledge base and says so  
 - Never push secrets, API keys, or `.env` files to GitHub  
 
 For more backend details, see [`backend/README.md`](backend/README.md).
 
 ---
 
-
-<<<<<<< HEAD
 Final-year / research project — AI-powered precision agriculture for maize farmers.
-=======
-
->>>>>>> 844bd47f6b428e1bbbfc5e554b560e58df064f08
-=======
->>>>>>> dff89424f9936ee26fb2f1d22d03797d3cf86de4
